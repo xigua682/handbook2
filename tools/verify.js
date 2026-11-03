@@ -28,17 +28,23 @@ async function run(browser,file,tag){const ctx=await browser.createBrowserContex
   await set('t5r-side','sell');await set('t5r-net','242,973');await sleep(400);await shot('t5_neg');r.neg=await txt();
   await set('t5r-net','1,000,000');await sleep(400);r.sellpos=await txt();
   if(await pg.$('#t5r-cadv')){await set('t5r-cadv','500,000');await sleep(300);r.ovr=await pg.$eval('#t5r-cfee',e=>e.value);
-   await set('t5r-cadv','');await sleep(300);r.clr=await pg.$eval('#t5r-cadv',e=>e.value);}}
+   await set('t5r-cadv','');await sleep(300);r.clr=await pg.$eval('#t5r-cadv',e=>e.value);}
+  await pg.click('#t5r-cyc');await sleep(300);await set('t5r-dT','1030');await set('t5r-buy','9,143,594');await set('t5r-short','4,878,124');await set('t5r-loan','5,000,000');await set('t5r-side','sell');await set('t5r-net','1,721,814');await sleep(400);await shot('t5_j_off');r.joff=await txt();
+  await set('t5r-fee','4,000');await sleep(300);r.jfee=await txt();await set('t5r-fee','');await sleep(300);r.jfeeclr=await pg.evaluate(()=>{const e=document.getElementById('t5r-fee');return e?e.value:null});
+  await pg.click('#t5r-cyc');await sleep(400);await shot('t5_j_on');r.jon=await txt();await pg.screenshot({path:'/tmp/t5_'+tag+'_jon_full.png',fullPage:true});}
  await ctx.close();return r}
 (async()=>{const b=await pp.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--allow-file-access-from-files']});
  const A=await run(b,cand,'new'),B=await run(b,ref,'live');await b.close();
  ok(A.errs.length===0,'新版無 JS 錯誤 '+A.errs.join(';').slice(0,200));
  if(A.jerry){const J="客戶姓名：\n\n帳號：\n\n您好，您於 10/27 交易之買超交割金額為 15,095,987 元，應於 10/29 入帳，惟尚缺14,990,667元，請問您要以 10/28 賣出 2454 股票 4 張之在途款項作為抵押擔保品，借款15,080,000 元？\n\n另您於10/28日交易之賣超淨收金額為33,674,289元，本公司將扣除10月29日之代墊款15,080,000元，及手續費(萬分之1.75)2,639元後，剩餘款項18,591,650元將於10月30日匯入您的交割帳戶。";const nz=x=>x.replace(/\n+/g,'\n').trim();if(nz(A.jerry)!==nz(J))console.log('JERRY GOT:\n'+A.jerry);ok(nz(A.jerry)===nz(J),'循環賣超：與 Jerry 範例逐字相同（剩餘 18,591,650）');
-  ok(A.pos.includes('買超淨付金額為2,042,910元')&&A.pos.includes('借款2,682,000')&&A.pos.includes('跟您收取差額款項2,683,022元'),'買超：淨付 2,042,910、差額 2,683,022、可借 2,682,000');
+  ok(A.pos.includes('買超淨付金額為2,042,910元')&&A.pos.includes('借款640,000 元')&&A.pos.includes('跟您收取差額款項2,683,022元'),'買超：淨付 2,042,910、差額 2,683,022、借款用手動 640,000');
   ok(A.neg.includes('跟您收取差額款項397,139元')&&A.neg.includes('賣超淨收金額為242,973元')&&!A.neg.includes('剩餘款項'),'賣超不足：維持收取差額 397,139');
   ok(A.sellpos.includes('剩餘款項359,888元將於')&&!A.sellpos.includes('跟您收取'),'賣超有剩餘：剩餘款項 359,888 元 T+3 匯入');
   ok(A.ovr==='88'&&A.clr==='640,000','代墊款可手動覆蓋（500,000→手續費 88），清空回到自動 640,000');
-  ok(A.off.includes('借款15,080,000 元？')&&A.off.includes('另您於10/28日交易之賣超淨收金額為33,674,289元'),'非循環：同樣第一段格式');}
+  ok(A.off.includes('借款15,080,000 元？')&&A.off.includes('另您於10/28日交易之賣超淨收金額為33,674,289元'),'非循環：同樣第一段格式');
+  ok(A.joff.includes('元後，剩餘不足款項3,283,186元將於11月4日於您的帳戶扣除。')&&!A.joff.includes('-'),'非循環負數：剩餘不足 3,283,186 T+3 扣除');
+  ok(A.jfee.includes('(千分之一)4,000元')&&A.jfee.includes('剩餘不足款項3,282,186元')&&A.jfeeclr==='','非循環手續費可手動改，清空回自動');
+  ok(A.jon.includes('借款5,000,000 元？')&&A.jon.includes('代墊款5,000,000元')&&/跟您收取差額款項[\d,]+元，將於11月4日於您的帳戶扣除。/.test(A.jon),'循環手動借款 5,000,000 + 差額 T+3 扣除');}
  for(const n of Object.keys(B.shots)){if(!A.shots[n]){ok(false,'缺截圖 '+n);continue}
   const x=PNG.sync.read(fs.readFileSync(A.shots[n])),y=PNG.sync.read(fs.readFileSync(B.shots[n]));
   if(x.width!==y.width||x.height!==y.height){ok(false,`截圖 ${n} 尺寸不同`);continue}
