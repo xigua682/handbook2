@@ -1,4 +1,4 @@
-// 用無頭 Chrome 驗證加密後的百寶袋：密碼解鎖、截圖比對、T+5 錄音範例計算（含負數）。
+// 用無頭 Chrome 驗證加密後的百寶袋：密碼解鎖、截圖比對、T+5 錄音範例計算（含負數）、T+1 未賣出篩選（tools/t1test.js）。
 // 用法: node tools/verify.js <candidate.html> <reference.html> <shots_dir>
 // 需要: HANDBOOK2_PASSWORD 環境變數；puppeteer-core/pngjs/pixelmatch（預設 /workspace/.hbtools/node_modules）
 const M=process.env.HB_NODE_MODULES||'/workspace/.hbtools/node_modules';
@@ -7,7 +7,7 @@ const [cand,ref,out]=process.argv.slice(2);fs.mkdirSync(out,{recursive:true});
 const pw=process.env.HANDBOOK2_PASSWORD;if(!pw){console.error('HANDBOOK2_PASSWORD 未設定');process.exit(2)}
 const sleep=t=>new Promise(r=>setTimeout(r,t));let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};
 async function run(browser,file,tag){const ctx=await browser.createBrowserContext();const pg=await ctx.newPage();
- await pg.setViewport({width:1200,height:900});const errs=[];pg.on('pageerror',e=>errs.push(String(e)));
+ await pg.setViewport({width:1200,height:900});const errs=[];pg.on('pageerror',e=>errs.push(String(e)));const reqs=[];pg.on('request',q=>{const u=q.url();if(!/^(file|data|blob|about):/.test(u))reqs.push(u)});
  await pg.goto('file://'+path.resolve(file));await pg.waitForSelector('input[type=password]');
  await pg.type('input[type=password]',pw);await pg.keyboard.press('Enter');
  await pg.waitForSelector('#tabs',{timeout:30000});await sleep(800);
@@ -20,7 +20,7 @@ async function run(browser,file,tag){const ctx=await browser.createBrowserContex
  const opened=await pg.evaluate(()=>{const e=[...document.querySelectorAll('#view button,#view a,#view [role=button],#view [tabindex]')].filter(x=>x.textContent.includes('T+5 錄音範例')&&x.offsetParent).sort((a,b)=>a.textContent.length-b.textContent.length)[0];if(!e)return false;e.click();return true});
  await sleep(800);
  const has=await pg.$('#t5r-cyc');ok(opened&&!!has,`[${tag}] 打開 T+5 錄音範例卡片`);
- const r={tag,shots,errs};
+ const r={tag,shots,errs,reqs};
  if(has){const set=async(id,v)=>{await pg.evaluate((id,v)=>{const e=document.getElementById(id);if(!e)return;e.value=v;e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}))},id,v)};const txt=()=>pg.evaluate(()=>{const e=document.getElementById('t5r-text');return e?e.innerText:document.getElementById('sheet-body').innerText});
   await set('t5r-dT','1027');await set('t5r-buy','15,095,987');await set('t5r-short','14,990,667');await set('t5r-stock','2454');await set('t5r-lots','4');await set('t5r-loan','15,080,000');await set('t5r-side','sell');await set('t5r-net','33,674,289');await sleep(300);await shot('t5_off');r.off=await txt();
   await pg.click('#t5r-cyc');await sleep(400);await shot('t5_on');r.jerry=await txt();
@@ -31,11 +31,13 @@ async function run(browser,file,tag){const ctx=await browser.createBrowserContex
    await set('t5r-cadv','');await sleep(300);r.clr=await pg.$eval('#t5r-cadv',e=>e.value);}
   await pg.click('#t5r-cyc');await sleep(300);await set('t5r-dT','1030');await set('t5r-buy','9,143,594');await set('t5r-short','4,878,124');await set('t5r-loan','5,000,000');await set('t5r-side','sell');await set('t5r-net','1,721,814');await sleep(400);await shot('t5_j_off');r.joff=await txt();
   await set('t5r-fee','4,000');await sleep(300);r.jfee=await txt();await set('t5r-fee','');await sleep(300);r.jfeeclr=await pg.evaluate(()=>{const e=document.getElementById('t5r-fee');return e?e.value:null});
-  await pg.click('#t5r-cyc');await sleep(400);await shot('t5_j_on');r.jon=await txt();await pg.screenshot({path:'/tmp/t5_'+tag+'_jon_full.png',fullPage:true});}
+  await pg.click('#t5r-cyc');await sleep(400);await shot('t5_j_on');r.jon=await txt();await pg.screenshot({path:'/tmp/t5_'+tag+'_jon_full.png',fullPage:true});
+  if(tag==='new')await require('./t1test.js').runT1(pg,ok,tag,null,'/tmp/t1fix');}
  await ctx.close();return r}
 (async()=>{const b=await pp.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--allow-file-access-from-files']});
  const A=await run(b,cand,'new'),B=await run(b,ref,'live');await b.close();
  ok(A.errs.length===0,'新版無 JS 錯誤 '+A.errs.join(';').slice(0,200));
+ ok(A.reqs.length===0,'新版（含 T+1 未賣出篩選）沒有任何對外網路請求 '+A.reqs.join(',').slice(0,200));
  if(A.jerry){const J="客戶姓名：\n\n帳號：\n\n您好，您於 10/27 交易之買超交割金額為 15,095,987 元，應於 10/29 入帳，惟尚缺14,990,667元，請問您要以 10/28 賣出 2454 股票 4 張之在途款項作為抵押擔保品，借款15,080,000 元？\n\n另您於10/28日交易之賣超淨收金額為33,674,289元，本公司將扣除10月29日之代墊款15,080,000元，及手續費(萬分之1.75)2,639元後，剩餘款項18,591,650元將於10月30日匯入您的交割帳戶。";const nz=x=>x.replace(/\n+/g,'\n').trim();if(nz(A.jerry)!==nz(J))console.log('JERRY GOT:\n'+A.jerry);ok(nz(A.jerry)===nz(J),'循環賣超：與 Jerry 範例逐字相同（剩餘 18,591,650）');
   ok(A.pos.includes('買超淨付金額為2,042,910元')&&A.pos.includes('借款640,000 元')&&A.pos.includes('跟您收取差額款項2,683,022元'),'買超：淨付 2,042,910、差額 2,683,022、借款用手動 640,000');
   ok(A.neg.includes('跟您收取差額款項397,139元')&&A.neg.includes('賣超淨收金額為242,973元')&&!A.neg.includes('剩餘款項'),'賣超不足：維持收取差額 397,139');
