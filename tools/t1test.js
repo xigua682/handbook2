@@ -60,13 +60,28 @@ function expectE(R){const sold=new Set(R.filter(r=>r.d===D9&&!r.buy).map(r=>r.co
  const L=[...m.values()],f=x=>Number((x/1000).toFixed(3)).toLocaleString('zh-TW',{maximumFractionDigits:3});
  return{list:L,detailN:n,rows:L.map(g=>`${g.code}|${g.name}|${f(g.sh)}|${g.amt.toLocaleString('zh-TW')}`).concat([`合計||${f(L.reduce((a,g)=>a+g.sh,0))}|${L.reduce((a,g)=>a+g.amt,0).toLocaleString('zh-TW')}`]),totSh:L.reduce((a,g)=>a+g.sh,0),totAmt:L.reduce((a,g)=>a+g.amt,0)}}
 const EXP_NAMES=['威健七|3|316,800','欣興|1.5|300,000','精成科|4|200,400','合計|8.5|817,200'];
+async function openCard(pg,q){
+ await pg.evaluate(()=>{const c=document.getElementById('close');c&&c.click()});await sleep(300);
+ await pg.evaluate(()=>{const e=document.getElementById('q');e.value='';e.dispatchEvent(new Event('input',{bubbles:true}))});await sleep(600);
+ await pg.type('#q',q);await sleep(2000);
+ await pg.evaluate(q=>{const e=[...document.querySelectorAll('#view button,#view a,#view [role=button],#view [tabindex]')].filter(x=>x.textContent.includes(q)&&x.offsetParent).sort((a,b)=>a.textContent.length-b.textContent.length)[0];e&&e.click()},q);await sleep(800)}
 async function runT1(pg,ok,tag,shotPath,dir){
  const T=(n,m)=>ok(n,`[${tag}] T+1 未賣出：${m}`);
- const hasTab=await pg.$('#t5-tab-t1');T(!!hasTab,'T+5 卡片內有「T+1 未賣出篩選」分頁');if(!hasTab)return;
- const recVisible=await pg.evaluate(()=>{const e=document.getElementById('t5r-cyc');return !!e&&e.offsetParent!==null});
- T(recVisible,'預設仍顯示原本的錄音範例（沒被分頁蓋掉）');
- await pg.click('#t5-tab-t1');await sleep(300);
- T(await pg.evaluate(()=>{const e=document.getElementById('t5r-cyc');return !e||e.offsetParent===null}),'切到篩選後錄音範例收起');
+ // 原本的 T+5 錄音範例卡片：已還原成沒有分頁、沒有篩選字樣
+ const recOk=await pg.evaluate(()=>{const e=document.getElementById('t5r-cyc');const b=document.getElementById('sheet-body');return !!e&&e.offsetParent!==null&&!document.getElementById('t5-tab-t1')&&!document.getElementById('t5-tab-rec')&&!b.innerText.includes('未賣出篩選')});
+ T(recOk,'T+5 錄音範例卡片已還原：沒有切換按鈕、沒有篩選字樣，錄音範例照常顯示');
+ // 營業員 › 台股 › T+5 清單：新卡片排在「T+5 錄音範例」正下方
+ await pg.evaluate(()=>{const c=document.getElementById('close');c&&c.click()});await sleep(300);
+ await pg.evaluate(()=>{const e=document.getElementById('q');e.value='';e.dispatchEvent(new Event('input',{bubbles:true}))});await sleep(800);
+ await pg.evaluate(()=>{const t=[...document.querySelectorAll('button.tab')].find(x=>x.textContent.includes('營業員'));if(t&&t.getAttribute('aria-selected')!=='true')t.click()});await sleep(400);
+ await pg.evaluate(()=>{const s=document.querySelector('section.sec[data-key="s-tw"]');if(s&&s.dataset.open!=='true')s.querySelector('.sec-head').click()});await sleep(400);
+ await pg.evaluate(()=>{const t=document.querySelector('.topic[data-key="s-tw|T+5"]');if(t&&t.dataset.open!=='true')t.querySelector('.topic-head').click()});await sleep(400);
+ const titles=await pg.evaluate(()=>[...document.querySelectorAll('.topic[data-key="s-tw|T+5"] .item .t')].map(x=>x.textContent.trim()));
+ T(JSON.stringify(titles)===JSON.stringify(['T+5 借貸作業','T+5 錄音範例（T+1 已賣出、交割款不足）','T+1 未賣出篩選（昨天買進、今天沒賣出）','T+5 與 T+0 差異（買超借、賣超借）']),'營業員 › 台股 › T+5 清單順序：借貸作業、錄音範例、T+1 未賣出篩選（新）、T+5 與 T+0 差異。實際：'+titles.join(' / '));
+ if(shotPath){await pg.evaluate(()=>{document.querySelector('.topic[data-key="s-tw|T+5"]').scrollIntoView()});await sleep(500);await pg.evaluate(()=>window.scrollBy(0,-210));await sleep(300);await pg.screenshot({path:shotPath+'.list.png'})}
+ await openCard(pg,'T+1 未賣出篩選');
+ const hasTool=await pg.$('#t1-file');T(!!hasTool,'獨立卡片「T+1 未賣出篩選」可開啟');if(!hasTool)return;
+ T(await pg.evaluate(()=>!document.getElementById('t5r-cyc')&&document.getElementById('sheet-cat').textContent.includes('T+5')),'獨立卡片不含錄音範例，分類為 台股 › T+5');
  // 沒有網路請求：上傳前後都不能有對外請求
  const F=fixtures(dir||path.join(os.tmpdir(),'t1fix'));
  if(!F){console.log('SKIP T+1 上傳測試：找不到 xlsx 套件（HB_NODE_MODULES）');return}
@@ -133,9 +148,9 @@ async function runT1(pg,ok,tag,shotPath,dir){
  }
  // 回到正常檔，截圖
  await up(F.e);
- if(shotPath){await pg.evaluate(()=>{const d=document.getElementById('t1-detail');if(d)d.open=true});const vp=pg.viewport();await pg.setViewport({...vp,height:2200});await sleep(300);if(process.env.DBG)console.log(await pg.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,document.getElementById('sheet-body').scrollWidth,document.getElementById('t1-root').offsetWidth,document.getElementById('t1-detail').offsetWidth,visualViewport.scale].join(',')));await pg.evaluate(()=>{document.getElementById('sheet-body').scrollTop=0});await sleep(300);await pg.screenshot({path:shotPath,fullPage:false});await pg.setViewport(vp)}
+ if(shotPath){await pg.evaluate(()=>{document.getElementById('t1-out').scrollIntoView()});await sleep(400);await pg.screenshot({path:shotPath+'.card.png'});await pg.evaluate(()=>{const d=document.getElementById('t1-detail');if(d)d.open=true});const vp=pg.viewport();await pg.setViewport({...vp,height:2200});await sleep(300);if(process.env.DBG)console.log(await pg.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,document.getElementById('sheet-body').scrollWidth,document.getElementById('t1-root').offsetWidth,document.getElementById('t1-detail').offsetWidth,visualViewport.scale].join(',')));await pg.evaluate(()=>{document.getElementById('sheet-body').scrollTop=0});await sleep(300);await pg.screenshot({path:shotPath,fullPage:false});await pg.setViewport(vp)}
 }
-module.exports={runT1,fixtures,ROWS,genE,expectE};
+module.exports={runT1,openCard,fixtures,ROWS,genE,expectE};
 // 單獨跑明文（手機尺寸）
 if(require.main===module){(async()=>{
  const pp=require(M+'/puppeteer-core');const[file,shot]=process.argv.slice(2);let fail=0;
