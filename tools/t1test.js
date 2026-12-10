@@ -48,12 +48,7 @@ function fixtures(dir){
  // E：真實格式
  {const R=genE();const ws=XLSX.utils.aoa_to_sheet([HE].concat(R.map(r=>r.cells)));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'工作表1');
   const f=path.join(dir,'t1_e_real.xlsx');XLSX.writeFile(wb,f);F.e=f}
- {const R=genG();const ws=XLSX.utils.aoa_to_sheet([HE].concat(R.map(r=>r.cells)));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'工作表1');
-  const f=path.join(dir,'t5_g_warrant.xlsx');XLSX.writeFile(wb,f);F.g=f;
-  // H：同一份資料、沒有代號欄（只能用名稱判斷權證）
-  const H2=['成交日期','B/S','股票名稱','成交股數','成交價金'];const ws2=XLSX.utils.aoa_to_sheet([H2].concat(R.map(r=>[r.cells[0],r.cells[4],r.name,r.sh,r.amt])));const wb2=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb2,ws2,'工作表1');
-  const f2=path.join(dir,'t5_h_warrant_nocode.xlsx');XLSX.writeFile(wb2,f2);F.h=f2}
- Object.assign(F,hlFixtures(dir)||{});return F}
+ Object.assign(F,kFixtures(dir)||{});return F}
 // E：Jerry 的真實格式（21 欄標題、B/S、數字代號、民國日期字串、工作表1）的假資料：昨天 74 列、今天 35 列
 const HE=['成交日期','委託書號','原委託','作業別','B/S','股票代號','股票名稱','成交股數','成交價格','手續費','證交稅','證所稅','債息','成交價金','客戶淨收付','營業員','保證金/融資金','擔保品','利息','二代健保','券手續費'];
 function genE(){let seed=20261208;const rnd=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648;
@@ -61,34 +56,64 @@ function genE(){let seed=20261208;const rnd=()=>(seed=(seed*1103515245+12345)%21
  const add=(d,n,pBuy)=>{for(let k=0;k<n;k++){const [c,nm]=stock(Math.floor(rnd()*N)),buy=rnd()<pBuy,sh=(1+Math.floor(rnd()*9))*1000,px=Math.round((.2+rnd()*2.8)*100)/100,amt=Math.round(sh*px);
   rows.push({d,code:c,name:nm,buy,sh,px,amt,cells:[roc(d,'/'),'A'+String(rows.length).padStart(4,'0'),'O'+(rows.length%9),'現股',buy?'買進':'賣出',c,nm,sh,px,Math.round(amt*.001425),buy?0:Math.round(amt*.003),0,0,amt,buy?-amt-Math.round(amt*.001425):amt-Math.round(amt*.0045),'9A12',0,0,0,0,0]})}};
  add(D8,74,.7);add(D9,35,.4);return rows}
-// G：權證測試（真實格式）。昨天 12/08、今天 12/09，數字全部手算：
-//  權證 03123P 台積電富邦59購01：昨買 60,000×0.5＋40,000×0.5；今賣 60,000×0.8＝48,000＋40,000×0.82＝32,800 → 100 張 80,800
-//  權證 030002 鴻海群益5A購02：昨買 200,000×0.25；今賣 200,000×0.3＝60,000 → 200 張 60,000
-//  權證 720001 聯發科元大67售03：昨買、今沒賣 → 不列（權證不進未賣出表）
-//  權證 030003 凱基54購01：昨天沒買（12/05 買）、今賣 → 不列
-//  股票 2330 台積電 昨買 2,000×1000＝2,000,000 今沒賣 → 列；2454 聯發科 昨買 今賣 → 不列
-//  股票 6191 精成科 3,000 股 150,300、ETF 00878 元大高股息 10,000 股 220,000、ETF 00631L 元大台灣50正2 5,000 股 100,000、CB 30347 威健七 1,000 股 105,600 → 全列（ETF／CB 不是權證）
-//  → 權證金額 140,800；未賣出股票 2,575,900（21 張）；÷1.3＝1,981,462（四捨五入）；T5可借 2,122,262
-function genG(){const rows=[];
- const add=(d,code,name,buy,sh,px,amt)=>rows.push({d,code,name,buy,sh,px,amt,cells:[roc(d,'/'),'G'+String(rows.length).padStart(4,'0'),'O1','現股',buy?'買進':'賣出',code,name,sh,px,Math.round(amt*.001425),buy?0:Math.round(amt*.003),0,0,amt,buy?-amt-Math.round(amt*.001425):amt-Math.round(amt*.0045),'9A12',0,0,0,0,0]});
- add(D5,'030003','凱基54購01',true,50000,.4,20000);
- add(D8,'2330','台積電',true,2000,1000,2000000);add(D8,'2454','聯發科',true,1000,1500,1500000);
- add(D8,'03123P','台積電富邦59購01',true,60000,.5,30000);add(D8,'03123P','台積電富邦59購01',true,40000,.5,20000);
- add(D8,'6191','精成科',true,3000,50.1,150300);add(D8,'00878','元大高股息',true,10000,22,220000);
- add(D8,'00631L','元大台灣50正2',true,5000,20,100000);add(D8,'30347','威健七',true,1000,105.6,105600);
- add(D8,'030002','鴻海群益5A購02',true,200000,.25,50000);add(D8,'720001','聯發科元大67售03',true,50000,.3,15000);
- add(D9,'2454','聯發科',false,1000,1510,1510000);
- add(D9,'03123P','台積電富邦59購01',false,60000,.8,48000);add(D9,'03123P','台積電富邦59購01',false,40000,.82,32800);
- add(D9,'030002','鴻海群益5A購02',false,200000,.3,60000);add(D9,'030003','凱基54購01',false,50000,.4,20000);
- add(D9,'1102','亞泥',false,2000,40,80000);add(D9,'2330','台積電',true,1000,1001,1001000);
+// K：T5可借新規則的測試資料（昨天 12/08、今天 12/09，全部假資料，數字手算）
+//  昨買今賣：張數＝min(昨買,今賣)，金額＝張數 × 今天賣出均價（今天賣出成交價金 ÷ 今天賣出股數），整檔四捨五入
+//   2330 測試台積 股票   昨買 5,000 今賣 5,000@110            → 5 張 550,000（5/5）
+//   2317 測試鴻海 股票   昨買 5,000 今賣 4,000@60             → 4 張 240,000（5/4：等於今天賣出全額）
+//   2454 測試聯發 股票   昨買 5,000 今賣 3,000@210＋4,000@212＝1,478,000／7,000 股＝均價 211.142857… → 5,000 × 均價＝1,055,714.29→1,055,714（5/7）
+//   00878 測試高息ETF ETF（算股票） 昨買 10,000 今賣 2,000@23   → 2 張 46,000
+//   30347 測試可轉一 可轉債 昨買 2,000 今賣 1,000@106          → 1 張 106,000
+//   030011 測試64購01 權證（檔案裡存成數字 30011）昨買 100,000 今賣 60,000@0.8＋40,000@0.82＝80,800 → 100 張 80,800（5/5）
+//   030002 測試5A購02 權證 昨買 200,000 今賣 150,000@0.3      → 150 張 45,000（5/4）
+//   030003 測試54購01 權證 昨買 20,000 今賣 50,000@0.4        → 20 張 × 0.4 ＝ 8,000（5/7）
+//   1101 測試泥、34914 測試可轉二、072001 測試67售03：昨買、今沒賣 → 不在昨買今賣；1102 測試亞泥：只有今賣、昨沒買 → 不列
+//   昨買今賣合計 S ＝ 550,000＋240,000＋1,055,714＋46,000＋106,000＋80,800＋45,000＋8,000 ＝ 2,131,514（287 張）
+//  T1未賣出（只算股票／ETF／可轉債，不含權證）：剩餘＝昨買−今賣；金額＝剩餘 × 昨天買進均價
+//   2317 剩 1,000 × 50＝50,000；1101 剩 3,000 × 40.5（1,000@40＋2,000@40.75＝121,500/3,000）＝121,500；
+//   00878 剩 8,000 × 22＝176,000；30347 剩 1,000 × 105.5＝105,500；34914 剩 1,000 × 100＝100,000
+//   （2330、2454 賣完不列；權證剩的不算）→ R＝553,000（14 張）；R ÷ 1.3＝425,384.6→425,385
+//  T5可借金額：沒勾＝2,131,514；勾選＝2,131,514＋425,385＝2,556,899
+function genK(){const rows=[];
+ const add=(d,code,name,bs,sh,px)=>rows.push({d,code,name,bs,sh,px,amt:Math.round(sh*px)});
+ add(D8,2330,'測試台積','買進',5000,100);add(D8,2317,'測試鴻海','買進',5000,50);add(D8,2454,'測試聯發','買進',5000,200);
+ add(D8,1101,'測試泥','買進',1000,40);add(D8,1101,'測試泥','買進',2000,40.75);
+ add(D8,'00878','測試高息ETF','買進',10000,22);add(D8,30347,'測試可轉一','買進',2000,105.5);add(D8,34914,'測試可轉二','買進',1000,100);
+ add(D8,30011,'測試64購01','買進',100000,.5);add(D8,30002,'測試5A購02','買進',200000,.25);add(D8,72001,'測試67售03','買進',50000,.3);add(D8,30003,'測試54購01','買進',20000,.5);
+ add(D9,2330,'測試台積','賣出',5000,110);add(D9,2317,'測試鴻海','賣出',4000,60);
+ add(D9,2454,'測試聯發','賣出',3000,210);add(D9,2454,'測試聯發','賣出',4000,212);
+ add(D9,'00878','測試高息ETF','賣出',2000,23);add(D9,30347,'測試可轉一','賣出',1000,106);
+ add(D9,30011,'測試64購01','賣出',60000,.8);add(D9,30011,'測試64購01','賣出',40000,.82);
+ add(D9,30002,'測試5A購02','賣出',150000,.3);add(D9,30003,'測試54購01','賣出',50000,.4);
+ add(D9,1102,'測試亞泥','賣出',2000,40);add(D9,2330,'測試台積','買進',1000,111);
  return rows}
-const EXP_G={wRows:['03123P|台積電富邦59購01|100|80,800','030002|鴻海群益5A購02|200|60,000','合計||300|140,800'],
- sRows:['2330|台積電|2|2,000,000','6191|精成科|3|150,300','00878|元大高股息|10|220,000','00631L|元大台灣50正2|5|100,000','30347|威健七|1|105,600','合計||21|2,575,900'],w:140800,u:2575900,q:1981462,final:2122262};
-function expectE(R){const sold=new Set(R.filter(r=>r.d===D9&&!r.buy).map(r=>r.code)),m=new Map();let n=0;
- for(const r of R){if(r.d!==D8||!r.buy||sold.has(r.code))continue;n++;const g=m.get(r.code)||{code:r.code,name:r.name,sh:0,amt:0};g.sh+=r.sh;g.amt+=r.amt;m.set(r.code,g)}
- const L=[...m.values()],f=x=>Number((x/1000).toFixed(3)).toLocaleString('zh-TW',{maximumFractionDigits:3});
- return{list:L,detailN:n,rows:L.map(g=>`${g.code}|${g.name}|${f(g.sh)}|${g.amt.toLocaleString('zh-TW')}`).concat([`合計||${f(L.reduce((a,g)=>a+g.sh,0))}|${L.reduce((a,g)=>a+g.amt,0).toLocaleString('zh-TW')}`]),totSh:L.reduce((a,g)=>a+g.sh,0),totAmt:L.reduce((a,g)=>a+g.amt,0)}}
-const EXP_NAMES=['威健七|3|316,800','欣興|1.5|300,000','精成科|4|200,400','合計|8.5|817,200'];
+const kcode=(c,etfNum)=>c==='00878'&&etfNum?878:c;
+function kHeaderRows(){return genK().map((r,i)=>[roc(r.d,'/'),'K'+String(i).padStart(4,'0'),'O1','現股',r.bs,r.code,r.name,r.sh,r.px,Math.round(r.amt*.001425),r.bs==='買進'?0:Math.round(r.amt*.003),0,0,r.amt,r.bs==='買進'?-r.amt:r.amt,'9A12',0,0,0,0,0])}
+function kPosRows(onlyD9){const N=Array(23).fill(null),row=r=>{const x=N.slice();x[0]=roc(r.d,'/');x[1]='000000-0';x[2]='測試客戶甲';x[3]='X-0000-00';x[4]='普通';x[5]='集';x[6]=r.bs;x[7]=kcode(r.code,true);x[8]=r.name;x[9]=r.sh;x[10]=r.px;x[11]=3;x[12]=14;x[15]=r.amt;x[16]=r.amt;x[17]=67;return x};
+ const sum=(lab,v)=>{const r=N.slice();r[0]=lab;r[15]=v;return r};
+ const mid=()=>[sum('當日信沖損益：',0),sum('當日現沖損益：',0),sum('當日買進預收款：',12002100),sum('當日賣出留置款：',12002100),(()=>{const r=N.slice();r[0]=13271643;return r})()];
+ const zong=(()=>{const r=N.slice();r[10]='總計';r[15]=9999999;return r})(),R=genK();
+ const d8=R.filter(r=>r.d===D8).map(row),d9=R.filter(r=>r.d===D9).map(row);
+ return onlyD9?d9.concat(mid(),[zong]):d8.concat(mid(),d9,mid(),[zong])}
+function kFixtures(dir){
+ if(!XLSX)return null;fs.mkdirSync(dir,{recursive:true});const F={};
+ const w=(k,rows)=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'工作表1');const f=path.join(dir,'t5_'+k+'.xlsx');XLSX.writeFile(wb,f);F[k]=f};
+ w('khead',[HE].concat(kHeaderRows()));w('kpos',kPosRows(false));w('kpos1',kPosRows(true));return F}
+// 預期結果（手算）：昨買今賣表、T1未賣出表。etf＝ETF 代號顯示（有標題列檔是文字 00878；無標題檔是數字 878）
+const kSold=etf=>['股票|2330|測試台積|5|110.00|550,000','股票|2317|測試鴻海|4|60.00|240,000','股票|2454|測試聯發|5|211.1429|1,055,714','股票|'+etf+'|測試高息ETF|2|23.00|46,000','可轉債|30347|測試可轉一|1|106.00|106,000','權證|030011|測試64購01|100|0.808|80,800','權證|030002|測試5A購02|150|0.30|45,000','權證|030003|測試54購01|20|0.40|8,000','合計|||287||2,131,514'];
+const kRem=etf=>['股票|2317|測試鴻海|1|50.00|50,000','股票|1101|測試泥|3|40.50|121,500','股票|'+etf+'|測試高息ETF|8|22.00|176,000','可轉債|30347|測試可轉一|1|105.50|105,500','可轉債|34914|測試可轉二|1|100.00|100,000','合計|||14||553,000'];
+const K_OFF='2,131,514 元',K_ON='2,556,899 元';
+const kLine=(etf,on)=>['T5可借（12/8 買進、12/9 賣出）','','【昨買今賣：昨天買進、今天賣出】','股票 2330 測試台積　5 張　550,000 元','股票 2317 測試鴻海　4 張　240,000 元','股票 2454 測試聯發　5 張　1,055,714 元','股票 '+etf+' 測試高息ETF　2 張　46,000 元','可轉債 30347 測試可轉一　1 張　106,000 元','權證 030011 測試64購01　100 張　80,800 元','權證 030002 測試5A購02　150 張　45,000 元','權證 030003 測試54購01　20 張　8,000 元','合計　287 張　2,131,514 元']
+ .concat(on?['','【T1未賣出：昨天買進、今天沒賣完（股票、ETF、可轉債；剩餘 × 昨天買進均價）】','股票 2317 測試鴻海　剩 1 張　50,000 元','股票 1101 測試泥　剩 3 張　121,500 元','股票 '+etf+' 測試高息ETF　剩 8 張　176,000 元','可轉債 30347 測試可轉一　剩 1 張　105,500 元','可轉債 34914 測試可轉二　剩 1 張　100,000 元','合計　14 張　553,000 元']:[])
+ .concat(['','昨買今賣合計　2,131,514 元'],on?['T1未賣出剩餘金額合計　553,000 元','T5可借金額＝昨買今賣 2,131,514 ＋ T1未賣出 553,000 ÷ 1.3 ＝ 2,556,899 元']:['T5可借金額＝昨買今賣 2,131,514 ＝ 2,131,514 元']).join('\n');
+const kXls=(etf,on)=>{const n=5,pad=a=>a.concat(Array(n-a.length).fill('')),j=a=>pad(a).join('\t'),sm=(l,v)=>pad([l]).slice(0,n-1).concat([String(v)]).join('\t');
+ const R=[j(['昨買今賣（昨天買進、今天賣出）']),'類別\t股票代號\t股票名稱\t張數\t金額','股票\t2330\t測試台積\t5\t550000','股票\t2317\t測試鴻海\t4\t240000','股票\t2454\t測試聯發\t5\t1055714','股票\t'+etf+'\t測試高息ETF\t2\t46000','可轉債\t30347\t測試可轉一\t1\t106000','權證\t030011\t測試64購01\t100\t80800','權證\t030002\t測試5A購02\t150\t45000','權證\t030003\t測試54購01\t20\t8000','合計\t\t\t287\t2131514'];
+ if(on)R.push(j([]),j(['T1未賣出（昨天買進、今天沒賣完；剩餘 × 昨天買進均價）']),'類別\t股票代號\t股票名稱\t張數\t金額','股票\t2317\t測試鴻海\t1\t50000','股票\t1101\t測試泥\t3\t121500','股票\t'+etf+'\t測試高息ETF\t8\t176000','可轉債\t30347\t測試可轉一\t1\t105500','可轉債\t34914\t測試可轉二\t1\t100000','合計\t\t\t14\t553000');
+ R.push(j([]),sm('昨買今賣合計',2131514));if(on)R.push(sm('T1未賣出剩餘金額合計',553000),sm('T1未賣出剩餘金額÷1.3',425385));R.push(sm('T5可借金額',on?2556899:2131514));return R.join('\n')};
+// 獨立算法（和頁面程式不同寫法）：用 genE 的列算 昨買今賣 S、T1未賣出 R
+function oracleE(R){const m=new Map();for(const r of R){const g=m.get(r.code)||{bs:0,ba:0,ss:0,sa:0,first:99999};if(r.d===D8&&r.buy){g.bs+=r.sh;g.ba+=r.amt}if(r.d===D9&&!r.buy){g.ss+=r.sh;g.sa+=r.amt}m.set(r.code,g)}
+ let S=0,Rm=0,ns=0,nr=0;for(const g of m.values()){if(g.bs>0&&g.ss>0){S+=Math.round(Math.min(g.bs,g.ss)*g.sa/g.ss);ns++}if(g.bs>0&&g.bs-g.ss>0){Rm+=Math.round((g.bs-g.ss)*g.ba/g.bs);nr++}}
+ const Q=Math.round(Rm/1.3);return{S,R:Rm,Q,off:S,on:S+Q,ns,nr}}
+const nfmt=x=>x.toLocaleString('zh-TW')+' 元';
 async function openCard(pg,q){
  await pg.evaluate(()=>{const c=document.getElementById('close');c&&c.click()});await sleep(300);
  await pg.evaluate(()=>{const e=document.getElementById('q');e.value='';e.dispatchEvent(new Event('input',{bubbles:true}))});await sleep(600);
@@ -120,171 +145,136 @@ async function runT1(pg,ok,tag,shotPath,dir){
  const sel=(id,v)=>pg.evaluate((id,v)=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))},id,v);
  const val=id=>pg.$eval('#'+id,e=>e.value);
  const sameRows=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- // A：有標題列（第 3 列）、Excel 日期格、價金優先於淨收付
- await up(F.a);let r=await rowsTxt();
- T(sameRows(r,EXP_NAMES),'xlsx：列出 威健七 3 張 316,800、欣興 1.5 張（零股）300,000、精成科 4 張 200,400，合計 8.5 張 817,200；昇達科三（全賣）、長榮（賣一部分）不列。實際：'+JSON.stringify(r));
+ const tbl=id=>pg.evaluate(id=>[...document.querySelectorAll('#'+id+' tr')].slice(1).map(r=>[...r.children].map(c=>c.innerText.trim()).join('|')),id);
+ const isRem=()=>pg.$eval('#t1-rem',e=>e.checked);
+ const setRem=async b=>{if((await isRem())!==b){await pg.click('#t1-rem');await sleep(250)}};
+ const fin=()=>pg.$eval('#t1-final-amt',e=>e.innerText);
+ const fml=async()=>(await pg.$eval('#t1-final-formula',e=>e.innerText)).replace(/\s+/g,' ');
+ const copies=()=>pg.evaluate(()=>[document.getElementById('t1-copy-line').dataset.copy,document.getElementById('t1-copy-xls').dataset.copy]);
+ T(await pg.$('#t1-rem')===null?false:!(await isRem()),'「T1未賣出」勾選框存在（先上傳檔案才會出現），預設沒勾');
+ // ===== A：有標題列（第 3 列）、Excel 日期格、價金優先於淨收付、沒有代號欄 =====
+ // 資料手算：昨買今賣＝昇達科三 5/5 → 5 張 × 99 ＝ 495,000；長榮 昨買 10 張今賣 3 張 → 3 張 × 201 ＝ 603,000（S＝1,098,000，8 張）；欣興昨天賣、威健七今天才買 → 不算
+ // T1未賣出＝威健七 3×105.6＝316,800；長榮 7 張 × 200＝1,400,000；欣興 1.5 張 × 200＝300,000；精成科 4 × 50.1＝200,400（R＝2,217,200）；÷1.3＝1,705,538 → 勾選 2,803,538
+ const A_SOLD=['股票|昇達科三|5|99.00|495,000','股票|長榮|3|201.00|603,000','合計||8||1,098,000'];
+ const A_REM=['股票|威健七|3|105.60|316,800','股票|長榮|7|200.00|1,400,000','股票|欣興|1.5|200.00|300,000','股票|精成科|4|50.10|200,400','合計||15.5||2,217,200'];
+ const C_SOLD=['可轉債|34914|昇達科三|5|99.00|495,000','股票|2603|長榮|3|201.00|603,000','合計|||8||1,098,000'];
+ const C_REM=['可轉債|30347|威健七|3|105.60|316,800','股票|2603|長榮|7|200.00|1,400,000','股票|3037|欣興|1.5|200.00|300,000','股票|6191|精成科|4|50.10|200,400','合計|||15.5||2,217,200'];
+ await up(F.a);let r=await tbl('t1-table');
+ T(await pg.$('#t1-rem')!==null&&!(await isRem())&&sameRows(r,A_SOLD)&&(await fin())==='1,098,000 元'&&!(await pg.$('#t1-rtable')),'xlsx（無代號欄）預設沒勾：昨買今賣 昇達科三 5 張×99＝495,000、長榮 3 張×201＝603,000，合計 1,098,000；沒有 T1未賣出表。實際：'+JSON.stringify(r)+' '+await fin());
  let s=await stats();
- T(/讀取資料列 14 列/.test(s)&&/12\/8\）?買進列數 6 列/.test(s.replace('（12/8）','（12/8）'))&&/昨天買進的股票 5 檔/.test(s)&&/列出（今天 12\/9 沒賣出） 3 檔/.test(s)&&/1 列因為/.test(s),'xlsx：統計 讀取 14 列、昨天買進 6 列、5 檔、列出 3 檔、略過 1 列（合計列）。實際：'+s);
- T((await pg.$eval('#t1-hinfo',e=>e.innerText)).includes('第 3 列')&&(await val('t1-m-date'))==='0'&&(await val('t1-m-side'))==='2'&&(await val('t1-m-name'))==='4'&&(await val('t1-m-shares'))==='5'&&(await val('t1-m-amount'))==='8'&&(await val('t1-m-code'))==='','xlsx：偵測到標題列第 3 列；日期 A、買賣 C、名稱 E、股數 F、金額 I（價金，不是淨收付 J）、代號無');
- T((await val('t1-y'))==D8&&(await val('t1-t'))===D9,'預設昨天＝12/08（第二新）、今天＝12/09（最新），不是更早的 12/05');
- const line=await pg.$eval('#t1-copy-line',e=>e.dataset.copy),xls=await pg.$eval('#t1-copy-xls',e=>e.dataset.copy);
- T(line.split('\n')[0]==='T5可借（12/8 買進、12/9 賣出／沒賣出）'&&line.includes('【權證：昨天買進、今天賣出】\n無\n')&&line.includes('威健七　3 張　316,800 元')&&line.includes('欣興　1.5 張　300,000 元')&&line.includes('合計　8.5 張　817,200 元')&&line.endsWith('權證金額合計　0 元\n未賣出股票金額合計　817,200 元\nT5可借金額＝權證金額 0 ＋ 未賣出股票金額 817,200 ÷ 1.3 ＝ 628,615 元'),'複製（LINE）文字格式（無權證：權證寫「無」、權證金額 0；817,200÷1.3＝628,615）。實際：'+JSON.stringify(line));
- T(await pg.$eval('#t1-final-amt',e=>e.innerText)==='628,615 元'&&(await pg.$eval('#t1-final-formula',e=>e.innerText)).replace(/\s+/g,' ').includes('權證金額合計 0 ＋ 未賣出股票金額合計 817,200 ÷ 1.3')&&await pg.$eval('#t1-wnone',e=>e.innerText.trim())==='無'&&!(await pg.$('#t1-wtable')),'無權證：T5可借金額 628,615、公式列出數字、權證區寫「無」');
- T(xls==['權證（昨天買進、今天賣出）\t\t','股票名稱\t張數\t成交價金','無\t\t','\t\t','未賣出股票（昨天買進、今天沒賣出）\t\t','股票名稱\t張數\t成交價金','威健七\t3\t316800','欣興\t1.5\t300000','精成科\t4\t200400','合計\t8.5\t817200','\t\t','權證金額合計\t\t0','未賣出股票金額合計\t\t817200','未賣出股票金額÷1.3\t\t628615','T5可借金額\t\t628615'].join('\n'),'複製（Excel）為 Tab 分隔、純數字，三段：權證／未賣出股票／金額彙總。實際：'+JSON.stringify(xls));
- // 改日期：昨天 12/05、今天 12/08 → 台泥、精成科（欣興只賣了 12/08 的，但昨天是 12/05 沒買）
- await sel('t1-y',D5);await sel('t1-t',D8);await sleep(300);r=await rowsTxt();
- T(sameRows(r,['台泥|1|60,000','精成科|1|49,000','合計|2|109,000']),'手動改日期（12/05 買、12/08 沒賣）立即重算。實際：'+JSON.stringify(r));
+ T(/讀取資料列 14 列/.test(s)&&/買進列數 6 列/.test(s)&&/昨天買進的標的 5 檔/.test(s)&&/昨買今賣（今天 12\/9 有賣出） 2 檔/.test(s)&&/1 列因為/.test(s)&&!/T1未賣出（沒賣完/.test(s),'統計：讀取 14 列、昨天買進 6 列、5 檔、昨買今賣 2 檔、略過 1 列（合計列）。實際：'+s);
+ T((await pg.$eval('#t1-hinfo',e=>e.innerText)).includes('第 3 列')&&(await val('t1-m-date'))==='0'&&(await val('t1-m-side'))==='2'&&(await val('t1-m-name'))==='4'&&(await val('t1-m-shares'))==='5'&&(await val('t1-m-amount'))==='8'&&(await val('t1-m-code'))==='','偵測到標題列第 3 列；日期 A、買賣 C、名稱 E、股數 F、金額 I（價金，不是淨收付 J）、代號無');
+ T((await val('t1-y'))===D8&&(await val('t1-t'))===D9,'預設昨天＝12/08（第二新）、今天＝12/09（最新），不是更早的 12/05');
+ let [line,xls]=await copies();
+ T(line===['T5可借（12/8 買進、12/9 賣出）','','【昨買今賣：昨天買進、今天賣出】','股票 昇達科三　5 張　495,000 元','股票 長榮　3 張　603,000 元','合計　8 張　1,098,000 元','','昨買今賣合計　1,098,000 元','T5可借金額＝昨買今賣 1,098,000 ＝ 1,098,000 元'].join('\n'),'複製（LINE）沒勾：只有昨買今賣與算式。實際：'+JSON.stringify(line));
+ T(xls===['昨買今賣（昨天買進、今天賣出）\t\t\t','類別\t股票名稱\t張數\t金額','股票\t昇達科三\t5\t495000','股票\t長榮\t3\t603000','合計\t\t8\t1098000','\t\t\t','昨買今賣合計\t\t\t1098000','T5可借金額\t\t\t1098000'].join('\n'),'複製（Excel）沒勾：純數字。實際：'+JSON.stringify(xls));
+ await pg.click('#t1-rem');await sleep(300);r=await tbl('t1-table');const rr=await tbl('t1-rtable');
+ T(await isRem()&&sameRows(r,A_SOLD)&&sameRows(rr,A_REM)&&(await fin())==='2,803,538 元'&&(await fml()).includes('昨買今賣合計 1,098,000 ＋ T1未賣出剩餘金額合計 2,217,200 ÷ 1.3')&&(await fml()).includes('＝ 1,098,000 ＋ 1,705,538 ＝ 2,803,538 元'),'勾選後立刻重算：T1未賣出 威健七 3、長榮 7、欣興 1.5（零股）、精成科 4，合計 2,217,200；÷1.3＝1,705,538；T5可借 2,803,538；算式顯示數字。實際：'+JSON.stringify(rr)+' '+await fin());
+ [line,xls]=await copies();
+ T(line.includes('【T1未賣出：昨天買進、今天沒賣完')&&line.includes('股票 長榮　剩 7 張　1,400,000 元')&&line.includes('股票 欣興　剩 1.5 張　300,000 元')&&line.endsWith('T1未賣出剩餘金額合計　2,217,200 元\nT5可借金額＝昨買今賣 1,098,000 ＋ T1未賣出 2,217,200 ÷ 1.3 ＝ 2,803,538 元')&&xls.includes('T1未賣出剩餘金額÷1.3\t\t\t1705538')&&xls.endsWith('T5可借金額\t\t\t2803538'),'勾選後複製（LINE／Excel）跟著變：含 T1未賣出段與 ÷1.3 算式。');
+ s=await stats();T(/T1未賣出（沒賣完，不含權證） 4 檔/.test(s),'勾選後統計多一行 T1未賣出 4 檔。實際：'+s);
+ await pg.click('#t1-rem');await sleep(300);
+ T(!(await isRem())&&(await fin())==='1,098,000 元'&&!(await pg.$('#t1-rtable')),'取消勾選：回到 1,098,000，T1未賣出表消失');
+ // 改日期：昨天 12/05、今天 12/08 → 台泥、精成科昨買但 12/08 沒賣（欣興 12/08 賣的昨天沒買）→ 昨買今賣 無、金額 0
+ await sel('t1-y',D5);await sel('t1-t',D8);await sleep(300);
+ T(await pg.$eval('#t1-none',e=>e.innerText.trim())==='無（昨天買進的標的，今天都沒有賣出）'&&(await fin())==='0 元','手動改日期（12/05 買、12/08 賣）立即重算：昨買今賣 無，T5可借 0 元');
  await sel('t1-y',D8);await sel('t1-t',D9);
- // 改欄位：金額改選成交價欄 G(6)
- await sel('t1-m-amount','6');await sleep(300);r=await rowsTxt();
- T(r[0]==='威健七|3|211'&&r[r.length-1].startsWith('合計|8.5|'),'手動改金額欄位立即重算（改選成交價欄 → 威健七 211）。實際：'+JSON.stringify(r[0]));
+ // 改欄位：金額改選成交價欄 G(6)：昇達科三今賣 5,000 股、金額欄＝99 → 5,000 × (99÷5,000)＝99；長榮 3,000 股、金額欄＝201 → 201
+ await sel('t1-m-amount','6');await sleep(300);
+ T((await fin())==='300 元','手動改金額欄位立即重算（改選成交價欄 → 99＋201＝300）。實際：'+await fin());
  await sel('t1-m-amount','8');
  // A2：舊版 .xls
- await up(F.a2);r=await rowsTxt();T(sameRows(r,EXP_NAMES),'.xls（舊格式）結果相同。實際：'+JSON.stringify(r));
- // B：沒有標題列、日期是文字
- await up(F.b);r=await rowsTxt();
- T(sameRows(r,EXP_NAMES),'沒有標題列：用內容判斷欄位，結果相同。實際：'+JSON.stringify(r));
- T((await pg.$eval('#t1-hinfo',e=>e.innerText)).includes('沒有找到標題列')&&(await val('t1-m-date'))==='0'&&(await val('t1-m-side'))==='2'&&(await val('t1-m-name'))==='4'&&(await val('t1-m-shares'))==='5'&&(await val('t1-m-amount'))==='8','沒有標題列：日期 A、買賣 C、名稱 E、股數 F、金額 I（股數×成交價＝金額判斷）');
- // C：CSV、民國日期 115/12/08、代號
- await up(F.c);r=await rowsTxt();
- T(sameRows(r,['30347|威健七|3|316,800','3037|欣興|1.5|300,000','6191|精成科|4|200,400','合計||8.5|817,200']),'CSV＋民國日期 115/12/08＋代號欄：結果相同。實際：'+JSON.stringify(r));
- T((await val('t1-y'))===D8&&(await val('t1-t'))===D9&&(await val('t1-m-code'))==='5','CSV：民國日期正確換算成 2026-12-08／12-09，代號欄對應到 F');
+ await up(F.a2);r=await tbl('t1-table');T(sameRows(r,A_SOLD),'.xls（舊格式）結果相同。實際：'+JSON.stringify(r));
+ // B：沒有標題列、日期是文字、無代號
+ await up(F.b);r=await tbl('t1-table');
+ T(sameRows(r,A_SOLD)&&(await pg.$eval('#t1-hinfo',e=>e.innerText)).includes('沒有找到標題列')&&(await val('t1-m-date'))==='0'&&(await val('t1-m-side'))==='2'&&(await val('t1-m-name'))==='4'&&(await val('t1-m-shares'))==='5'&&(await val('t1-m-amount'))==='8','沒有標題列：用內容判斷欄位（日期 A、買賣 C、名稱 E、股數 F、金額 I），結果相同。實際：'+JSON.stringify(r));
+ // C：CSV、民國日期 115/12/08、有代號（5 碼數字非 00 開頭＝可轉債）
+ await up(F.c);r=await tbl('t1-table');
+ T(sameRows(r,C_SOLD)&&(await val('t1-y'))===D8&&(await val('t1-t'))===D9&&(await val('t1-m-code'))==='5','CSV＋民國日期 115/12/08＋代號欄：類別（34914 可轉債、2603 股票）正確，結果相同。實際：'+JSON.stringify(r));
+ await setRem(true);const cr=await tbl('t1-rtable');await setRem(false);
+ T(sameRows(cr,C_REM),'CSV 勾選 T1未賣出：威健七（30347）可轉債 3 張、其餘股票。實際：'+JSON.stringify(cr));
  // D：民國數字日期 1151208、標題叫「成交日」「商品」「數量」「金額」
- await up(F.d);r=await rowsTxt();
- T(sameRows(r,EXP_NAMES)&&(await val('t1-y'))===D8,'xlsx＋民國數字日期 1151208（欄名 成交日／商品／數量／金額）：結果相同。實際：'+JSON.stringify(r));
+ await up(F.d);r=await tbl('t1-table');
+ T(sameRows(r,A_SOLD)&&(await val('t1-y'))===D8,'xlsx＋民國數字日期 1151208（欄名 成交日／商品／數量／金額）：結果相同。實際：'+JSON.stringify(r));
  // 壞檔
  const bad=path.join(dir||os.tmpdir(),'bad.xlsx');fs.writeFileSync(bad,'PK\x03\x04not really a zip');
  await up(bad).catch(()=>{});await sleep(300);
  T(await pg.evaluate(()=>{const e=document.getElementById('t1-err');return e&&e.style.display!=='none'&&e.innerText.includes('讀不到這個檔案')}),'壞檔：顯示「讀不到這個檔案」，不當掉');
- // E：真實格式（21 欄標題）
- {const R=genE(),E=expectE(R);await up(F.e);const r=await rowsTxt();
-  T(E.list.length>=5&&sameRows(r,E.rows),`真實格式（21 欄、B/S、數字代號、民國日期字串）：摘要 ${E.list.length} 檔、合計 ${E.totSh} 股、價金 ${E.totAmt.toLocaleString('zh-TW')} 與獨立計算相同。實際筆數：`+r.length);
+ // ===== E：真實格式（21 欄標題、隨機假資料）：用獨立算法對答案 =====
+ {const R=genE(),O=oracleE(R);await up(F.e);await setRem(false);
+  T(O.ns>=5&&O.nr>=5&&(await fin())===nfmt(O.off)&&(await tbl('t1-table')).length===O.ns+1,`真實格式：昨買今賣 ${O.ns} 檔、S＝${O.S.toLocaleString('zh-TW')}，和獨立算法相同。實際：`+await fin());
+  await setRem(true);
+  T((await fin())===nfmt(O.on)&&(await tbl('t1-rtable')).length===O.nr+1,`真實格式勾選：T1未賣出 ${O.nr} 檔、R＝${O.R.toLocaleString('zh-TW')}、÷1.3＝${O.Q.toLocaleString('zh-TW')}、T5可借 ${O.on.toLocaleString('zh-TW')}，和獨立算法相同。實際：`+await fin());
   T((await pg.$eval('#t1-hinfo',e=>e.innerText)).includes('第 1 列')&&(await val('t1-m-date'))==='0'&&(await val('t1-m-side'))==='4'&&(await val('t1-m-code'))==='5'&&(await val('t1-m-name'))==='6'&&(await val('t1-m-shares'))==='7'&&(await val('t1-m-amount'))==='13'&&(await val('t1-unit'))==='sh','真實格式欄位：日期 A、B/S 欄 E、代號 F、名稱 G、成交股數 H、成交價金 N（不是客戶淨收付 O）');
-  T((await val('t1-y'))===D8&&(await val('t1-t'))===D9,'真實格式：民國日期字串 115/12/08、115/12/09 → 昨天 12/08、今天 12/09');
   const dh=await pg.evaluate(()=>[...document.querySelectorAll('#t1-dtable thead th')].map(x=>x.textContent.trim()));
   T(JSON.stringify(dh)===JSON.stringify(['成交日期','原委託','作業別','B/S','股票代號','股票名稱','成交股數','成交價格','手續費','成交價金','客戶淨收付','營業員']),'明細欄位＝Jerry 左邊那 12 欄（順序相同）：'+dh.join(','));
-  const dr=await pg.evaluate(()=>[...document.querySelectorAll('#t1-dtable tbody tr')].map(r=>[...r.children].map(c=>c.textContent.trim())));
-  T(dr.length===E.detailN+1&&dr.slice(0,-1).every(x=>x[0]==='115/12/08'&&x[3]==='買進'&&/^\d{5}$/.test(x[4]))&&dr[dr.length-1][0]==='合計'&&dr[dr.length-1][6]===E.totSh.toLocaleString('zh-TW')&&dr[dr.length-1][9]===E.totAmt.toLocaleString('zh-TW'),`明細 ${E.detailN} 筆都是昨天買進；股票代號不加千分位；合計列 成交股數 ${E.totSh}、成交價金 ${E.totAmt}`);
-  // 下載 Excel
-  await pg.evaluate(()=>{window.__blob=null;const o=URL.createObjectURL;URL.createObjectURL=b=>{window.__blob=b;return o.call(URL,b)}});
-  await pg.click('#t1-dl');await sleep(500);
-  const b64=await pg.evaluate(()=>new Promise(res=>{if(!window.__blob)return res(null);const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(window.__blob)}));
-  T(!!b64,'按「下載 Excel」會產生檔案');
-  if(b64){const wb=XLSX.read(Buffer.from(b64,'base64'),{type:'buffer'}),ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
-   T(wb.SheetNames[0]==='工作表2'&&JSON.stringify(A[0].slice(0,12))===JSON.stringify(dh)&&A[0][12]===''&&JSON.stringify(A[0].slice(13,16))===JSON.stringify(['股票代號','股票名稱','成交股數']),'Excel：工作表2；左邊 12 欄明細標題、空一欄、右邊 股票代號／股票名稱／成交股數');
-   const tl=A[E.detailN+1];T(tl[0]==='合計'&&tl[6]===E.totSh&&tl[9]===E.totAmt&&A.slice(1,E.detailN+1).every(x=>x[3]==='買進'&&typeof x[5]==='number'||x[4]!==''),'Excel：明細 '+E.detailN+' 列＋合計列（成交股數 '+E.totSh+'、成交價金 '+E.totAmt+'）');
-   T(JSON.stringify(wb.SheetNames)==='["工作表2","T5可借"]','Excel：兩個工作表 工作表2（原格式不變）＋ T5可借');
-   const A2=XLSX.utils.sheet_to_json(wb.Sheets['T5可借'],{header:1,defval:''}),fin=A2.find(x=>String(x[0]).startsWith('T5可借金額'));
-   T(A2[0][0]==='T5可借'&&A2.some(x=>x[0]==='無')&&fin&&fin[3]===Math.round(E.totAmt/1.3),'Excel「T5可借」工作表：無權證寫「無」，T5可借金額＝'+Math.round(E.totAmt/1.3));
-   const rs=A.slice(1,E.list.length+1).map(x=>[x[13],x[14],x[15]]);
-   T(JSON.stringify(rs)===JSON.stringify(E.list.map(g=>[g.code,g.name,g.sh]))&&A[E.list.length+1][13]==='合計'&&A[E.list.length+1][15]===E.totSh,'Excel：右邊摘要 '+E.list.length+' 檔（代號為數字）＋合計 成交股數 '+E.totSh)}
- }
- // G：權證（有代號欄）
- {await up(F.g);const wr=await pg.evaluate(()=>[...document.querySelectorAll('#t1-wtable tr')].slice(1).map(r=>[...r.children].map(c=>c.innerText.trim()).join('|')));r=await rowsTxt();
-  T(sameRows(wr,EXP_G.wRows),'權證表：只列「昨天買進、今天賣出」的 03123P（100 張、今天賣出 48,000＋32,800＝80,800）、030002（200 張 60,000）；720001（沒賣）、030003（昨天沒買）不列。實際：'+JSON.stringify(wr));
-  T(sameRows(r,EXP_G.sRows),'未賣出股票表只有股票：台積電、精成科、ETF 00878／00631L（不是權證）、CB 威健七；聯發科（有賣）不列、權證不在表內。實際：'+JSON.stringify(r));
-  T(await pg.$eval('#t1-final-amt',e=>e.innerText)==='2,122,262 元','T5可借金額＝140,800 ＋ 2,575,900÷1.3（1,981,462）＝2,122,262');
-  const fm=(await pg.$eval('#t1-final-formula',e=>e.innerText)).replace(/\s+/g,' ');
-  T(fm.includes('權證金額合計 140,800 ＋ 未賣出股票金額合計 2,575,900 ÷ 1.3')&&fm.includes('140,800 ＋ 1,981,462 ＝ 2,122,262 元'),'算式顯示數字：'+fm);
-  const st2=await stats();T(/昨天買進的股票 6 檔/.test(st2)&&/列出（今天 12\/9 沒賣出） 5 檔/.test(st2)&&/昨天買進的權證 3 檔/.test(st2)&&/列出（今天賣出的權證） 2 檔/.test(st2),'統計：股票 6 檔（列出 5）、權證 3 檔（列出 2）。實際：'+st2);
-  const wl=await pg.$eval('#t1-copy-line',e=>e.dataset.copy),wx=await pg.$eval('#t1-copy-xls',e=>e.dataset.copy);
-  T(wl===['T5可借（12/8 買進、12/9 賣出／沒賣出）','','【權證：昨天買進、今天賣出】','03123P 台積電富邦59購01　100 張　80,800 元','030002 鴻海群益5A購02　200 張　60,000 元','合計　300 張　140,800 元','','【股票：昨天買進、今天沒賣出】','2330 台積電　2 張　2,000,000 元','6191 精成科　3 張　150,300 元','00878 元大高股息　10 張　220,000 元','00631L 元大台灣50正2　5 張　100,000 元','30347 威健七　1 張　105,600 元','合計　21 張　2,575,900 元','','權證金額合計　140,800 元','未賣出股票金額合計　2,575,900 元','T5可借金額＝權證金額 140,800 ＋ 未賣出股票金額 2,575,900 ÷ 1.3 ＝ 2,122,262 元'].join('\n'),'複製（LINE）含權證段、股票段與算式。實際：'+JSON.stringify(wl));
-  T(wx===['權證（昨天買進、今天賣出）\t\t\t','股票代號\t股票名稱\t張數\t成交價金','03123P\t台積電富邦59購01\t100\t80800','030002\t鴻海群益5A購02\t200\t60000','合計\t\t300\t140800','\t\t\t','未賣出股票（昨天買進、今天沒賣出）\t\t\t','股票代號\t股票名稱\t張數\t成交價金','2330\t台積電\t2\t2000000','6191\t精成科\t3\t150300','00878\t元大高股息\t10\t220000','00631L\t元大台灣50正2\t5\t100000','30347\t威健七\t1\t105600','合計\t\t21\t2575900','\t\t\t','權證金額合計\t\t\t140800','未賣出股票金額合計\t\t\t2575900','未賣出股票金額÷1.3\t\t\t1981462','T5可借金額\t\t\t2122262'].join('\n'),'複製（Excel）含權證段、股票段與金額彙總。實際：'+JSON.stringify(wx));
-  const wd=await pg.evaluate(()=>[...document.querySelectorAll('#t1-wdtable tbody tr')].map(r=>[...r.children].map(c=>c.textContent.trim())));
-  T(wd.length===4&&wd.slice(0,3).every(x=>x[0]==='115/12/09'&&x[3]==='賣出')&&wd[3][0]==='合計'&&wd[3][6]==='300,000'&&wd[3][9]==='140,800','權證明細：今天賣出 3 筆（03123P 兩筆、030002 一筆），合計 300,000 股、成交價金 140,800。實際：'+JSON.stringify(wd.map(x=>x.slice(3,10))));
-  // 下載 Excel
-  await pg.evaluate(()=>{window.__blob=null;const o=URL.createObjectURL;URL.createObjectURL=b=>{window.__blob=b;return o.call(URL,b)}});
-  await pg.click('#t1-dl');await sleep(500);
-  const b64=await pg.evaluate(()=>new Promise(res=>{if(!window.__blob)return res(null);const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(window.__blob)}));
-  if(b64){const wb=XLSX.read(Buffer.from(b64,'base64'),{type:'buffer'});T(JSON.stringify(wb.SheetNames)==='["工作表2","T5可借"]','權證檔下載：工作表2＋T5可借');
-   const A2=XLSX.utils.sheet_to_json(wb.Sheets['T5可借'],{header:1,defval:''}),flat=A2.map(x=>x.join('|'));
-   const want=['T5可借|12/8 買進、12/9 賣出／沒賣出||','|||','權證：昨天買進、今天賣出|||','股票代號|股票名稱|張數|成交價金','03123P|台積電富邦59購01|100|80800','030002|鴻海群益5A購02|200|60000','合計||300|140800','|||','股票：昨天買進、今天沒賣出|||','股票代號|股票名稱|張數|成交價金','2330|台積電|2|2000000','6191|精成科|3|150300','00878|元大高股息|10|220000','00631L|元大台灣50正2|5|100000','30347|威健七|1|105600','合計||21|2575900','|||','權證金額合計|||140800','未賣出股票金額合計|||2575900','未賣出股票金額 ÷ 1.3|||1981462','T5可借金額（權證金額 ＋ 未賣出股票金額 ÷ 1.3）|||2122262'];
-   T(JSON.stringify(flat)===JSON.stringify(want),'Excel「T5可借」工作表內容（權證、股票、四行金額）與手算相同。實際：'+JSON.stringify(flat));
-   const A1=XLSX.utils.sheet_to_json(wb.Sheets['工作表2'],{header:1,defval:''});T(A1[0][13]==='股票代號'&&A1.length===7&&A1[1][13]===2330&&A1[1][14]==='台積電'&&A1[6][13]==='合計'&&A1[6][15]===21*1000,'工作表2 仍是原格式：左邊 5 筆買進明細＋合計、右邊 股票代號／名稱／成交股數 5 檔＋合計 21,000 股')}
-  else T(false,'權證檔下載失敗');
-  // H：沒有代號欄 → 用名稱判斷權證，結果相同
-  await up(F.h);const wr2=await pg.evaluate(()=>[...document.querySelectorAll('#t1-wtable tr')].slice(1).map(r=>[...r.children].map(c=>c.innerText.trim()).join('|')));r=await rowsTxt();
-  T(sameRows(wr2,['台積電富邦59購01|100|80,800','鴻海群益5A購02|200|60,000','合計|300|140,800']),'沒有代號欄：靠名稱（59購01、5A購02、67售03）判斷權證。實際：'+JSON.stringify(wr2));
-  T(sameRows(r,['台積電|2|2,000,000','精成科|3|150,300','元大高股息|10|220,000','元大台灣50正2|5|100,000','威健七|1|105,600','合計|21|2,575,900']),'沒有代號欄：未賣出股票表一樣不含權證，ETF 名稱不被誤判。實際：'+JSON.stringify(r));
-  T(await pg.$eval('#t1-final-amt',e=>e.innerText)==='2,122,262 元','沒有代號欄：T5可借金額一樣 2,122,262');
- }
-
- // HL：沒有標題列、單一檔案含兩天、代號是數字
- {const sameRows=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-  await up(F.hl);
-  const hi=await pg.$eval('#t1-hinfo',e=>e.innerText);
-  T(hi.includes('沒有標題列：偵測到券商固定格式'),'無標題固定格式：自動偵測。實際：'+hi);
-  T((await val('t1-m-date'))==='0'&&(await val('t1-m-side'))==='6'&&(await val('t1-m-code'))==='7'&&(await val('t1-m-name'))==='8'&&(await val('t1-m-shares'))==='9'&&(await val('t1-m-amount'))==='15','無標題固定格式：日期 A、買賣 G、代號 H、名稱 I、股數 J、成交價金 P');
-  T((await val('t1-y'))===D8&&(await val('t1-t'))===D9,'無標題固定格式：單一檔案內兩天 → 昨天 12/08、今天 12/09');
-  const wr=await pg.evaluate(()=>[...document.querySelectorAll('#t1-wtable tr')].slice(1).map(r=>[...r.children].map(c=>c.innerText.trim()).join('|')));
-  const sr=await rowsTxt();
-  T(sameRows(wr,EXP_HL.wRows),'無標題：權證表（數字代號 30011→030011、30002→030002）100 張 80,800、200 張 60,000；072001 沒賣不列。實際：'+JSON.stringify(wr));
-  T(sameRows(sr,EXP_HL.sRows),'無標題：未賣出股票 台積電、CB 測試可轉一、ETF 測試高股息（都不是權證）；聯發科有賣不列。實際：'+JSON.stringify(sr));
-  const fin=await pg.$eval('#t1-final-amt',e=>e.innerText),fm=(await pg.$eval('#t1-final-formula',e=>e.innerText)).replace(/\s+/g,' ');
-  T(fin==='1,925,415 元'&&fm.includes('權證金額合計 140,800 ＋ 未賣出股票金額合計 2,320,000 ÷ 1.3')&&fm.includes('140,800 ＋ 1,784,615 ＝ 1,925,415 元'),'無標題：T5可借金額 1,925,415。實際：'+fin+' / '+fm);
-  const st3=await stats();
-  T(/讀取資料列 23 列/.test(st3)&&/略過/.test(st3),'無標題：讀取 23 列（含 5＋5 列合計／雜列＋總計列被略過）。實際：'+st3);
-  // 明細：無標題格式多帶帳號、客戶姓名
+  const ls=new Set();const m=new Map();for(const x of R)m.set(x.code,m.get(x.code)||{b:0,s:0}),x.d===D8&&x.buy&&(m.get(x.code).b+=1),x.d===D9&&!x.buy&&(m.get(x.code).s+=1);
+  const nD=R.filter(x=>m.get(x.code).b>0&&m.get(x.code).s>0&&((x.d===D8&&x.buy)||(x.d===D9&&!x.buy))).length;
+  const drows=await pg.evaluate(()=>[...document.querySelectorAll('#t1-dtable tbody tr')].map(r=>[...r.children].map(c=>c.textContent.trim())));
+  T(drows.length===nD&&drows.every(x=>(x[0]==='115/12/08'&&x[3]==='買進')||(x[0]==='115/12/09'&&x[3]==='賣出')),`昨買今賣明細 ${nD} 筆：都是昨天買進或今天賣出，沒有合計列；股票代號不加千分位`);
+  await setRem(false)}
+ // ===== K：新規則完整測試（有標題列 khead／沒有標題列 kpos），全部假資料、手算 =====
+ for(const[tag2,fk,etf]of[['有標題列（真實 21 欄）',F.khead,'00878'],['沒有標題列（23 欄、單檔兩天、數字代號、尾端合計列）',F.kpos,'878']]){
+  await up(fk);await setRem(false);
+  const hi=await pg.$eval('#t1-hinfo',e=>e.innerText),isPos=fk===F.kpos;
+  T(isPos?hi.includes('沒有標題列：偵測到券商固定格式'):hi.includes('第 1 列'),tag2+'：欄位偵測。實際：'+hi.slice(0,40));
+  T((await val('t1-y'))===D8&&(await val('t1-t'))===D9,tag2+'：昨天 12/08、今天 12/09');
+  let a=await tbl('t1-table');
+  T(sameRows(a,kSold(etf))&&(await fin())===K_OFF&&!(await pg.$('#t1-rtable'))&&!(await isRem()),tag2+'：沒勾 → 昨買今賣 8 檔：5/5（台積 550,000、64購01 80,800）、5/4（鴻海 4 張＝今賣全額 240,000、5A購02 150 張 45,000）、5/7（聯發 5 張×均價 211.1429＝1,055,714；54購01 20 張×0.4＝8,000）、ETF、CB；合計 287 張 2,131,514＝T5可借。實際：'+JSON.stringify(a)+' '+await fin());
+  T((await fml()).replace(/\s+/g,' ')==='＝ 昨買今賣合計 2,131,514','沒勾：算式只有昨買今賣合計。實際：'+await fml());
+  const cat=await pg.evaluate(()=>[...document.querySelectorAll('#t1-table tbody tr')].slice(0,8).map(r=>r.children[0].innerText.trim()));
+  T(JSON.stringify(cat)===JSON.stringify(['股票','股票','股票','股票','可轉債','權證','權證','權證']),tag2+'：類別欄 股票×4（含 ETF）、可轉債、權證×3。實際：'+cat.join(','));
+  let [l1,x1]=await copies();
+  T(l1===kLine(etf,false),tag2+'：複製（LINE）沒勾。實際：'+JSON.stringify(l1));
+  T(x1===kXls(etf,false),tag2+'：複製（Excel）沒勾。實際：'+JSON.stringify(x1));
+  const st1=await stats();
+  T(/昨天買進的標的 11 檔/.test(st1)&&/昨買今賣（今天 12\/9 有賣出） 8 檔/.test(st1)&&(isPos?/讀取資料列 35 列/.test(st1)&&/11 列因為/.test(st1):/讀取資料列 24 列/.test(st1)),tag2+'：統計 昨天買進 11 檔、昨買今賣 8 檔'+(isPos?'、讀取 35 列、略過 11 列（合計／雜列）':'、讀取 24 列')+'。實際：'+st1);
+  // 勾選
+  await pg.click('#t1-rem');await sleep(300);
+  a=await tbl('t1-table');const b=await tbl('t1-rtable');
+  T(sameRows(a,kSold(etf))&&sameRows(b,kRem(etf))&&(await fin())===K_ON,tag2+'：勾選 → T1未賣出 5 檔（鴻海剩 1 張×50、泥 3 張×40.5、ETF 8 張×22、可轉一 1 張×105.5、可轉二 1 張×100；賣完的台積、聯發與權證不列）合計 553,000；÷1.3＝425,385；T5可借 2,556,899。實際：'+JSON.stringify(b)+' '+await fin());
+  T((await fml())==='＝ 昨買今賣合計 2,131,514 ＋ T1未賣出剩餘金額合計 553,000 ÷ 1.3 ＝ 2,131,514 ＋ 425,385 ＝ 2,556,899 元','勾選：算式顯示數字。實際：'+await fml());
+  [l1,x1]=await copies();
+  T(l1===kLine(etf,true),tag2+'：複製（LINE）勾選。實際：'+JSON.stringify(l1));
+  T(x1===kXls(etf,true),tag2+'：複製（Excel）勾選。實際：'+JSON.stringify(x1));
+  T(/T1未賣出（沒賣完，不含權證） 5 檔/.test(await stats()),tag2+'：勾選後統計多 T1未賣出 5 檔');
+  // 明細
   const dh=await pg.evaluate(()=>[...document.querySelectorAll('#t1-dtable thead th')].map(x=>x.textContent.trim()));
-  T(JSON.stringify(dh)===JSON.stringify(['成交日期','帳號','客戶姓名','委託書號','B/S','股票代號','股票名稱','成交股數','成交價格','手續費','交易稅','成交價金','客戶淨收付','營業員']),'無標題：明細欄位含帳號、客戶姓名（只在折疊明細）：'+dh.join(','));
-  const dc=await pg.evaluate(()=>[...document.querySelectorAll('#t1-dtable tbody tr')].map(r=>r.children[5].textContent.trim()));
-  T(dc.includes('2330')&&dc.includes('12345')&&dc.includes('878')&&!dc.some(x=>/^03/.test(x)),'無標題：股票明細不含權證，ETF 878 原樣顯示。實際：'+JSON.stringify(dc));
-  const wc=await pg.evaluate(()=>[...document.querySelectorAll('#t1-wdtable tbody tr')].map(r=>r.children[5].textContent.trim()));
-  T(wc.filter(x=>x==='030011').length===2&&wc.filter(x=>x==='030002').length===1,'無標題：權證明細的數字代號補回開頭 0。實際：'+JSON.stringify(wc));
-  // 瀏覽器 vs node core
-  const Xn=XLSX.readFile(F.hl),Rn=T1N.run([{rows:XLSX.utils.sheet_to_json(Xn.Sheets[Xn.SheetNames[0]],{header:1,raw:true,defval:''})}]);
-  const nfin=Math.round(Rn.res.t5.final).toLocaleString('zh-TW')+' 元';
-  const nwr=[''].concat(Rn.res.wlist.map(g=>[g.code,g.name,T1N.fmtLots(g.lots),T1N.fmtAmt(g.amt)].join('|'))).concat(['合計||'+T1N.fmtLots(Rn.res.wtot.lots)+'|'+T1N.fmtAmt(Rn.res.wtot.amt)]).slice(1);
-  const nsr=Rn.res.list.map(g=>[g.code,g.name,T1N.fmtLots(g.lots),T1N.fmtAmt(g.amt)].join('|')).concat(['合計||'+T1N.fmtLots(Rn.res.tot.lots)+'|'+T1N.fmtAmt(Rn.res.tot.amt)]);
-  T(nfin===fin&&sameRows(nwr,wr)&&sameRows(nsr,sr)&&Rn.y===D8&&Rn.t===D9,'瀏覽器頁面結果 ＝ node 核心 T1.run()：'+nfin+'、權證 '+nwr.length+' 列、股票 '+nsr.length+' 列');
-  // 下載 Excel：工作表2 明細帶帳號、客戶
-  await pg.evaluate(()=>{window.__blob=null;const o=URL.createObjectURL;URL.createObjectURL=b=>{window.__blob=b;return o.call(URL,b)}});
-  await pg.click('#t1-dl');await sleep(500);
-  const b64=await pg.evaluate(()=>new Promise(res=>{if(!window.__blob)return res(null);const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(window.__blob)}));
-  if(b64){const wb=XLSX.read(Buffer.from(b64,'base64'),{type:'buffer'});
-   const A1=XLSX.utils.sheet_to_json(wb.Sheets['工作表2'],{header:1,defval:''}),A2=XLSX.utils.sheet_to_json(wb.Sheets['T5可借'],{header:1,defval:''});
-   const fx=A2.find(x=>String(x[0]).startsWith('T5可借金額'));
-   T(JSON.stringify(wb.SheetNames)==='["工作表2","T5可借"]'&&A1[0][1]==='帳號'&&A1[0][2]==='客戶姓名'&&A1.length===5&&fx&&fx[3]===1925415,'無標題：下載 Excel 工作表2（明細含帳號、客戶＋合計）＋T5可借（T5可借金額 1,925,415）')}
-  else T(false,'無標題：下載失敗');
-  // 只有一天的檔案
-  await up(F.hl1);
-  const od=await pg.evaluate(()=>{const e=document.getElementById('t1-oneday');return e?e.innerText.trim():''});
-  T(od==='檔案裡只有 2026/12/09 一天，請再放入前一個交易日的檔案。','只有一天：顯示「檔案裡只有 2026/12/09 一天，請再放入前一個交易日的檔案。」實際：'+od);
- }
- // 回到正常檔，截圖
- await up(F.g);
+  const dn=await pg.evaluate(()=>document.querySelectorAll('#t1-dtable tbody tr').length),rn=await pg.evaluate(()=>document.querySelectorAll('#t1-rdtable tbody tr').length);
+  T((isPos?dh.length===14&&dh[1]==='帳號'&&dh[2]==='客戶姓名':dh.length===12&&dh[4]==='股票代號')&&dn===18&&rn===6,tag2+'：明細 昨買今賣 18 筆（昨買 8＋今賣 10）、T1未賣出 6 筆（昨買）；'+(isPos?'帶帳號、客戶姓名（只在折疊明細）':'12 欄')+'。實際：'+dh.length+'欄 '+dn+' '+rn);
+  const ci=dh.indexOf('股票代號'),wc=await pg.evaluate(ci=>[...document.querySelectorAll('#t1-dtable tbody tr')].map(r=>r.children[ci].textContent.trim()),ci);
+  T(wc.includes('030011')&&wc.includes('030002')&&!wc.includes('30011')&&wc.includes(etf),tag2+'：數字代號的權證補回開頭 0（030011），ETF 原樣（'+etf+'）');
+  // 下載（勾選）
+  const dlb=async()=>{await pg.evaluate(()=>{window.__blob=null;if(!window.__o){window.__o=URL.createObjectURL;URL.createObjectURL=b=>{window.__blob=b;return window.__o.call(URL,b)}}});await pg.click('#t1-dl');await sleep(500);
+   const b64=await pg.evaluate(()=>new Promise(res=>{if(!window.__blob)return res(null);const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(window.__blob)}));return b64?XLSX.read(Buffer.from(b64,'base64'),{type:'buffer'}):null};
+  let wb=await dlb();
+  if(!wb)T(false,tag2+'：下載失敗');else{
+   T(JSON.stringify(wb.SheetNames)==='["T5可借","昨買今賣明細","工作表2"]',tag2+'：下載（勾選）三張：T5可借、昨買今賣明細、工作表2。實際：'+JSON.stringify(wb.SheetNames));
+   const S=XLSX.utils.sheet_to_json(wb.Sheets['T5可借'],{header:1,defval:''}),ks=['股票','可轉債','權證'];
+   const tr=S.filter(x=>ks.includes(x[0])).map(x=>[x[0],String(x[1]),x[2],x[3],x[4],x[5]].join('|'));
+   const E=kSold(etf).concat(kRem(etf)).filter(x=>!x.startsWith('合計')).map(x=>{const p=x.split('|');return [p[0],p[1],p[2],p[3],Number(p[4].replace(/,/g,'')),Number(p[5].replace(/,/g,''))].join('|')});
+   T(JSON.stringify(tr)===JSON.stringify(E),tag2+'：T5可借工作表的兩張表（昨買今賣 8 列、T1未賣出 5 列：類別／代號／名稱／張數／均價／金額）和手算相同。實際：'+JSON.stringify(tr));
+   const g=l=>{const x=S.find(y=>String(y[0]).startsWith(l));return x?x[5]:null};
+   T(g('昨買今賣合計')===2131514&&g('T1未賣出剩餘金額合計')===553000&&g('T1未賣出剩餘金額 ÷')===425385&&g('T5可借金額')===2556899,tag2+'：T5可借工作表金額彙總 2,131,514／553,000／425,385／2,556,899');
+   const D=XLSX.utils.sheet_to_json(wb.Sheets['昨買今賣明細'],{header:1,defval:''});
+   T(D.length===19,tag2+'：昨買今賣明細工作表 18 列＋標題');
+   const A1=XLSX.utils.sheet_to_json(wb.Sheets['工作表2'],{header:1,defval:''}),w=dh.length,tl=A1[7];
+   T(A1.length===8&&A1[0][w+1]==='股票代號'&&A1[0][w+3]==='剩餘股數'&&A1[1][w+1]===2317&&A1[1][w+3]===1000&&A1[6][w+1]==='合計'&&A1[6][w+3]===14000&&tl[0]==='合計'&&tl[dh.indexOf('成交股數')]===21000&&tl[dh.indexOf('成交價金')]===902500,tag2+'：工作表2（勾選才有）：左邊 T1未賣出標的昨天買進明細 6 筆＋合計（成交股數 21,000、成交價金 902,500），右邊 股票代號／股票名稱／剩餘股數 5 檔＋合計 14,000 股')}
+  await pg.click('#t1-rem');await sleep(300);wb=await dlb();
+  T(wb&&JSON.stringify(wb.SheetNames)==='["T5可借","昨買今賣明細"]'&&(()=>{const S=XLSX.utils.sheet_to_json(wb.Sheets['T5可借'],{header:1,defval:''});const x=S.find(y=>String(y[0]).startsWith('T5可借金額'));return x&&x[5]===2131514&&!S.some(y=>String(y[0]).startsWith('T1未賣出'))})(),tag2+'：沒勾下載：只有 T5可借（金額 2,131,514、沒有 T1未賣出）＋昨買今賣明細');
+  // 瀏覽器結果 ＝ node 核心
+  const Xn=XLSX.readFile(fk),rowsN=XLSX.utils.sheet_to_json(Xn.Sheets[Xn.SheetNames[0]],{header:1,raw:true,defval:''});
+  const N0=T1N.run([{rows:rowsN}],{t1:false}),N1=T1N.run([{rows:rowsN}],{t1:true});
+  T(nfmt(N0.res.t5.final)===K_OFF&&nfmt(N1.res.t5.final)===K_ON&&N1.res.t5.finalOff===2131514&&N1.res.t5.finalOn===2556899&&N0.y===D8&&N0.t===D9,tag2+'：node 核心 T1.run() 兩種結果 ＝ 瀏覽器頁面（'+K_OFF+' / '+K_ON+'）')}
+ // 只有一天
+ await up(F.kpos1);
+ {const od=await pg.evaluate(()=>{const e=document.getElementById('t1-oneday');return e?e.innerText.trim():''});
+  T(od==='檔案裡只有 2026/12/09 一天，請再放入前一個交易日的檔案。','只有一天的檔案：顯示「檔案裡只有 2026/12/09 一天，請再放入前一個交易日的檔案。」實際：'+od)}
+ // 回到無標題檔，勾選 T1未賣出，截圖
+ await up(F.kpos);await setRem(true);
  if(shotPath){await pg.evaluate(()=>{document.getElementById('t1-out').scrollIntoView()});await sleep(400);await pg.screenshot({path:shotPath+'.card.png'});await pg.evaluate(()=>{const d=document.getElementById('t1-detail');if(d)d.open=true});const vp=pg.viewport();await pg.setViewport({...vp,height:2200});await sleep(300);if(process.env.DBG)console.log(await pg.evaluate(()=>[innerWidth,document.documentElement.scrollWidth,document.getElementById('sheet-body').scrollWidth,document.getElementById('t1-root').offsetWidth,document.getElementById('t1-detail').offsetWidth,visualViewport.scale].join(',')));await pg.evaluate(()=>{document.getElementById('sheet-body').scrollTop=0});await sleep(300);await pg.screenshot({path:shotPath,fullPage:false});await pg.setViewport(vp)}
 }
-// HL：沒有標題列的券商匯出檔（23 欄、單一檔案含兩天 115/12/08、115/12/09、代號是數字 → 權證掉開頭的 0）＋中間與尾端的合計列
-// 手算：
-//  權證 030011 測試64購01（存成數字 30011）：昨買 100,000×0.5；今賣 60,000×0.8＝48,000＋40,000×0.82＝32,800 → 100 張 80,800
-//  權證 030002 測試5A購02（數字 30002）：昨買 200,000×0.25；今賣 200,000×0.3 → 200 張 60,000
-//  權證 072001 測試67售03（數字 72001）：昨買、今沒賣 → 不列
-//  股票 2330 台積電 昨買 2,000 股 2,000,000 今沒賣；2454 聯發科 昨買 今賣 → 不列
-//  股票 12345 測試可轉一（CB，數字 5 碼、名稱沒有購／售）、878 測試高股息（ETF，數字 3 碼）→ 列
-//  → 權證金額 140,800；未賣出股票 2,320,000（13 張）；÷1.3＝1,784,615（四捨五入）；T5可借 1,925,415
-function genHL(){
- const N=Array(23).fill(null),row=(d,code,name,bs,sh,px)=>{const amt=Math.round(sh*px),r=N.slice();
-  r[0]=roc(d,'/');r[1]='000000-0';r[2]='測試客戶甲';r[3]='X-0000-00';r[4]='普通';r[5]='集';r[6]=bs;r[7]=code;r[8]=name;r[9]=sh;r[10]=px;r[11]=3;r[12]=14;r[15]=amt;r[16]=amt;r[17]=67;return r};
- const sum=(lab,v)=>{const r=N.slice();r[0]=lab;r[15]=v;return r};
- const mid=[sum('當日信沖損益：',0),sum('當日現沖損益：',0),sum('當日買進預收款：',12002100),sum('當日賣出留置款：',12002100),(()=>{const r=N.slice();r[0]=13271643;return r})()];
- const d1=[row(D8,2330,'測試台積','買進',2000,1000),row(D8,2454,'測試聯發','買進',1000,1500),
-  row(D8,30011,'測試64購01','買進',100000,.5),row(D8,30002,'測試5A購02','買進',200000,.25),row(D8,72001,'測試67售03','買進',50000,.3),
-  row(D8,12345,'測試可轉一','買進',1000,100),row(D8,878,'測試高股息','買進',10000,22)];
- const d2=[row(D9,2454,'測試聯發','賣出',1000,1510),row(D9,30011,'測試64購01','賣出',60000,.8),row(D9,30011,'測試64購01','賣出',40000,.82),
-  row(D9,30002,'測試5A購02','賣出',200000,.3),row(D9,1102,'測試亞泥','賣出',2000,40)];
- const zong=(()=>{const r=N.slice();r[10]='總計';r[15]=9999999;return r})();
- return{all:d1.concat(mid,d2,mid,[zong]),d2only:d2.concat(mid,[zong])}}
-const EXP_HL={w:140800,u:2320000,q:1784615,final:1925415,
- wRows:['030011|測試64購01|100|80,800','030002|測試5A購02|200|60,000','合計||300|140,800'],
- sRows:['2330|測試台積|2|2,000,000','12345|測試可轉一|1|100,000','878|測試高股息|10|220,000','合計||13|2,320,000']};
-function hlFixtures(dir){
- if(!XLSX)return null;fs.mkdirSync(dir,{recursive:true});const G=genHL(),F={};
- for(const[k,rows]of[['hl',G.all],['hl1',G.d2only]]){const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'工作表1');
-  const f=path.join(dir,'t5_'+k+'_noheader.xlsx');XLSX.writeFile(wb,f,{cellStyles:false});F[k]=f}
- return F}
-
-module.exports={runT1,openCard,fixtures,ROWS,genE,expectE};
+module.exports={runT1,openCard,fixtures,ROWS,genE,genK};
 // 單獨跑明文（手機尺寸）
 if(require.main===module){(async()=>{
  const pp=require(M+'/puppeteer-core');const[file,shot]=process.argv.slice(2);let fail=0;
