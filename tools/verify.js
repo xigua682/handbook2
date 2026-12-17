@@ -31,7 +31,18 @@ async function run(browser,file,tag){const ctx=await browser.createBrowserContex
    await set('t5r-cadv','');await sleep(300);r.clr=await pg.$eval('#t5r-cadv',e=>e.value);}
   await pg.click('#t5r-cyc');await sleep(300);await set('t5r-dT','1030');await set('t5r-buy','9,143,594');await set('t5r-short','4,878,124');await set('t5r-loan','5,000,000');await set('t5r-side','sell');await set('t5r-net','1,721,814');await sleep(400);await shot('t5_j_off');r.joff=await txt();
   await set('t5r-fee','4,000');await sleep(300);r.jfee=await txt();await set('t5r-fee','');await sleep(300);r.jfeeclr=await pg.evaluate(()=>{const e=document.getElementById('t5r-fee');return e?e.value:null});
-  await pg.click('#t5r-cyc');await sleep(400);await shot('t5_j_on');r.jon=await txt();await pg.screenshot({path:'/tmp/t5_'+tag+'_jon_full.png',fullPage:true});
+  await pg.click('#t5r-cyc');await sleep(400);await shot('t5_j_on');r.jon=await txt();
+  if(tag==='new'){
+  r.jonfee=await pg.evaluate(()=>document.getElementById('sheet-body').innerText);
+  await pg.click('#t5r-cyc');await sleep(300);
+  await pg.evaluate(()=>{const e=document.getElementById('t5r-unsold');e.click()});await sleep(300);
+  r.unsShown=await pg.evaluate(()=>{const e=document.getElementById('t5r-unsold-f')||document.getElementById('t5r-unsold').closest('label');const f=document.getElementById('t5r-unsold');const lab=f.closest('details').querySelector('#t5r-unsold')&&document.getElementById('t5r-unsoldinput');return null});
+  r.unsField=await pg.evaluate(()=>{const e=document.getElementById('t5r-unsoldf');return e?{hidden:e.closest('label').hidden,label:e.closest('label').textContent}:'missing'});
+  await set('t5r-unsoldf','測試股 3 張');await sleep(300);r.uns=await txt();
+  await pg.evaluate(()=>{document.getElementById('t5r-unsold').click()});await sleep(300);
+  r.unsOff=await txt();r.unsHidden=await pg.evaluate(()=>document.getElementById('t5r-unsoldf').closest('label').hidden);
+  r.hdr=await pg.evaluate(()=>{const sm=document.querySelector('#sheet-body details.fr-form>summary');return sm?[...sm.querySelectorAll('input[type=checkbox]')].map(x=>x.id).join(','):''});await pg.screenshot({path:'/tmp/t5_'+tag+'_jon_full.png',fullPage:true});
+  }
   if(tag==='new')await require('./t1test.js').runT1(pg,ok,tag,null,'/tmp/t1fix');}
  await ctx.close();return r}
 (async()=>{const b=await pp.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--allow-file-access-from-files']});
@@ -44,8 +55,14 @@ async function run(browser,file,tag){const ctx=await browser.createBrowserContex
   ok(A.sellpos.includes('剩餘款項359,888元將於')&&!A.sellpos.includes('跟您收取'),'賣超有剩餘：剩餘款項 359,888 元 T+3 匯入');
   ok(A.ovr==='88'&&A.clr==='640,000','代墊款可手動覆蓋（500,000→手續費 88），清空回到自動 640,000');
   ok(A.off.includes('借款15,080,000 元？')&&A.off.includes('另您於10/28日交易之賣超淨收金額為33,674,289元'),'非循環：同樣第一段格式');
-  ok(A.joff.includes('元後，剩餘不足款項3,283,186元將於11月4日於您的帳戶扣除。')&&!A.joff.includes('-'),'非循環負數：剩餘不足 3,283,186 T+3 扣除');
-  ok(A.jfee.includes('(千分之一)4,000元')&&A.jfee.includes('剩餘不足款項3,282,186元')&&A.jfeeclr==='','非循環手續費可手動改，清空回自動');
+  ok(A.joff.includes('元後，剩餘不足款項3,279,061元將於11月4日於您的帳戶扣除。')&&!A.joff.includes('-'),'非循環負數：剩餘不足 3,279,061（手續費 875）T+3 扣除');
+  ok(A.jfee.includes('(萬分之1.75)4,000元')&&A.jfee.includes('剩餘不足款項3,282,186元')&&A.jfeeclr==='','非循環手續費可手動改，清空回自動');
+  ok(A.joff.includes('手續費(萬分之1.75)875元')&&!A.joff.includes('千分之一')&&!A.joff.includes('萬分之一'),'非循環預設：手續費(萬分之1.75)，5,000,000→875');
+  if(A.hdr!==undefined){ok(A.hdr==='t5r-cyc,t5r-unsold','「填入資訊」標題列有循環、未賣出兩個勾選框 '+A.hdr);
+  ok(A.unsField&&A.unsField.hidden===false&&A.unsField.label.includes('T日未賣出之股票'),'勾未賣出：出現「T日未賣出之股票」欄位 '+JSON.stringify(A.unsField));
+  ok(A.uns&&A.uns.includes('您好，您於 10/30 交割之買超交割金額為 9,143,594 元，應於 11/3 入帳，您要以 10/30 買進之測試股 3 張作為抵押擔保品，借款5,000,000 元？')&&A.uns.includes('另您於11/2日交易之賣超淨收金額為1,721,814元，但本公司會先扣除11月4日之交割款，要看今日的交易結果再做計算。'),'未賣出錄音文字 '+JSON.stringify(A.uns));
+  ok(A.unsOff&&A.unsOff.includes('惟尚缺')&&A.unsHidden===true,'取消未賣出：回到原本範例，欄位隱藏');}
+
   ok(A.jon.includes('借款5,000,000 元？')&&A.jon.includes('代墊款5,000,000元')&&/跟您收取差額款項[\d,]+元，將於11月4日於您的帳戶扣除。/.test(A.jon),'循環手動借款 5,000,000 + 差額 T+3 扣除');}
  for(const n of Object.keys(B.shots)){if(!A.shots[n]){ok(false,'缺截圖 '+n);continue}
   const x=PNG.sync.read(fs.readFileSync(A.shots[n])),y=PNG.sync.read(fs.readFileSync(B.shots[n]));
